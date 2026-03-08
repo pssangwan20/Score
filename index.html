@@ -1,0 +1,246 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4-Player Score Tracker</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        button.reset-btn {
+            background-color: #e74c3c;
+        }
+        button.reset-btn:hover {
+            background-color: #c0392b;
+        }
+        button.add-btn {
+            background-color: #2ecc71;
+        }
+        button.add-btn:hover {
+            background-color: #27ae60;
+        }
+        
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        td input {
+            width: 60px;
+            padding: 5px;
+            text-align: center;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+        }
+        tfoot th {
+            background-color: #2c3e50;
+            color: white;
+            font-size: 18px;
+        }
+        
+        /* Utility classes */
+        .hidden {
+            display: none;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="setup-section">
+        <h1>Score Tracker Setup</h1>
+        <p style="text-align: center;">Enter the names of the 4 players to begin.</p>
+        
+        <div class="input-group">
+            <label for="p1-name">Player 1 Name</label>
+            <input type="text" id="p1-name" placeholder="E.g. Alice" required>
+        </div>
+        <div class="input-group">
+            <label for="p2-name">Player 2 Name</label>
+            <input type="text" id="p2-name" placeholder="E.g. Bob" required>
+        </div>
+        <div class="input-group">
+            <label for="p3-name">Player 3 Name</label>
+            <input type="text" id="p3-name" placeholder="E.g. Charlie" required>
+        </div>
+        <div class="input-group">
+            <label for="p4-name">Player 4 Name</label>
+            <input type="text" id="p4-name" placeholder="E.g. Diana" required>
+        </div>
+        
+        <button onclick="startGame()">Start Game</button>
+    </div>
+
+    <div class="container hidden" id="tracker-section">
+        <h2>Live Scoreboard</h2>
+        
+        <table id="score-table">
+            <thead>
+                <tr id="table-header">
+                    </tr>
+            </thead>
+            <tbody id="table-body">
+                </tbody>
+            <tfoot>
+                <tr id="table-footer">
+                    </tr>
+            </tfoot>
+        </table>
+
+        <div class="button-group">
+            <button class="add-btn" onclick="addGame()">+ Add Next Game</button>
+            <button class="reset-btn" onclick="resetApp()">Reset All</button>
+        </div>
+    </div>
+
+    <script>
+        let players = [];
+        let gameCount = 0;
+
+        function startGame() {
+            // 1. Get player names (or use defaults if left blank)
+            const p1 = document.getElementById('p1-name').value.trim() || 'Player 1';
+            const p2 = document.getElementById('p2-name').value.trim() || 'Player 2';
+            const p3 = document.getElementById('p3-name').value.trim() || 'Player 3';
+            const p4 = document.getElementById('p4-name').value.trim() || 'Player 4';
+            
+            players = [p1, p2, p3, p4];
+            gameCount = 0;
+
+            // 2. Setup Table Headers
+            let headerHTML = `<th>Round</th>`;
+            players.forEach(player => {
+                headerHTML += `<th>${player}</th>`;
+            });
+            document.getElementById('table-header').innerHTML = headerHTML;
+
+            // 3. Setup Table Footer (Totals)
+            let footerHTML = `<th>TOTAL</th>`;
+            players.forEach((_, index) => {
+                footerHTML += `<th id="total-p${index}">0</th>`;
+            });
+            document.getElementById('table-footer').innerHTML = footerHTML;
+
+            // 4. Hide setup, show tracker
+            document.getElementById('setup-section').classList.add('hidden');
+            document.getElementById('tracker-section').classList.remove('hidden');
+
+            // 5. Clear old table body and add the first game
+            document.getElementById('table-body').innerHTML = '';
+            addGame();
+        }
+
+        function addGame() {
+            gameCount++;
+            const tbody = document.getElementById('table-body');
+            const tr = document.createElement('tr');
+            
+            let rowHTML = `<td>Game ${gameCount}</td>`;
+            
+            // Add input fields for the 4 players
+            for (let i = 0; i < 4; i++) {
+                rowHTML += `<td><input type="number" class="score-p${i}" oninput="calculateTotals()" placeholder="0"></td>`;
+            }
+            
+            tr.innerHTML = rowHTML;
+            tbody.appendChild(tr);
+        }
+
+        function calculateTotals() {
+            // Loop through each player's column and sum the inputs
+            for (let i = 0; i < 4; i++) {
+                const inputs = document.querySelectorAll(`.score-p${i}`);
+                let total = 0;
+                
+                inputs.forEach(input => {
+                    const val = parseFloat(input.value);
+                    if (!isNaN(val)) {
+                        total += val;
+                    }
+                });
+                
+                // Update the total in the footer
+                document.getElementById(`total-p${i}`).innerText = total;
+            }
+        }
+
+        function resetApp() {
+            // Confirm before wiping data
+            if(confirm("Are you sure you want to reset everything? All scores will be lost.")) {
+                // Clear inputs
+                document.getElementById('p1-name').value = '';
+                document.getElementById('p2-name').value = '';
+                document.getElementById('p3-name').value = '';
+                document.getElementById('p4-name').value = '';
+                
+                // Hide tracker, show setup
+                document.getElementById('tracker-section').classList.add('hidden');
+                document.getElementById('setup-section').classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
